@@ -9,7 +9,7 @@ The real config repos stay private because they hold network details. This repo 
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     me["Me, off-site<br/>(phone or laptop)"]
     web["Home Assistant<br/>remote web access"]
 
@@ -18,7 +18,6 @@ flowchart LR
     cft --> ha
 
     subgraph cluster["Proxmox VE cluster: 5 nodes, quorum 3"]
-        direction TB
         subgraph t14["ThinkPad T14 (critical node)"]
             ha["Home Assistant OS (VM)"]
             dns["AdGuard DNS (LXC)"]
