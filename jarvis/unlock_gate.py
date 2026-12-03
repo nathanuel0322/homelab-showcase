@@ -13,8 +13,8 @@ import urllib.request
 GPU_HOST = os.environ["JARVIS_GPU_HOST"]
 SPEAKER_URL = f"http://{GPU_HOST}:10400"  # the speaker ID service (speaker_id.py)
 
-# UNLOCK_VOICES is a second check before unlocking: only these may unlock (keeps out visitors,
-# the kids and the TV). Not real security on its own: a recording or a good imitation passes, so the
+# UNLOCK_VOICES is a second check before unlocking: only these may unlock (keeps out visitors
+# and the TV). Not real security on its own: a recording or a good imitation passes, so the
 # spoken yes stays too, and away from home voice unlock is off entirely (unlock_away).
 UNLOCK_VOICES = {"Adult A", "Adult B"}  # fixed here, never learned by voice
 
@@ -57,7 +57,8 @@ def unlock_voice_refusal(voice: str | None) -> str | None:
     return said + "You can unlock it in the Home Assistant app."
 
 
-# Inside the turn handler, after Whisper returns `text` and before anything reaches Home Assistant:
+# Inside the turn handler, after Whisper returns `text` and before anything reaches Home Assistant.
+# Lightly restructured into a function for this excerpt; in the client it runs inline.
 def gate_unlock(text: str, pcm: bytes, confirm, rate: int, width: int, channels: int) -> str | None:
     """None if the unlock may go ahead to Home Assistant, else the refusal Jarvis speaks."""
     if not UNLOCK.search(text) or INTERCOM.match(text):  # "tell the kitchen to open the door" is a message

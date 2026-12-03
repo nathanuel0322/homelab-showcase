@@ -11,7 +11,7 @@ The real config repos stay private because they hold network details. This repo 
 ```mermaid
 flowchart LR
     me["Me, off-site<br/>(phone or laptop)"]
-    web["Home Assistant app<br/>(family phones)"]
+    web["Home Assistant<br/>remote web access"]
 
     me -->|"Tailscale (WireGuard)"| tsr
     web -->|"HTTPS"| cft
@@ -45,8 +45,11 @@ flowchart LR
     jarvis -->|"speech to text, voice, speaker ID"| brain
     jarvis -->|"conversation API"| ha
     frigate -->|"events"| ha
-    pbs -.->|"nightly snapshots"| cluster
-    kuma -.->|"health checks"| cluster
+    pbs -.->|"nightly snapshots"| ha
+    pbs -.-> photos
+    pbs -.-> frigate
+    kuma -.->|"health checks"| brain
+    kuma -.-> ha
 ```
 
 ## The cluster
@@ -71,7 +74,7 @@ flowchart LR
 
 ## Access
 
-Nothing for admin or home services is port-forwarded, and the Proxmox web UI is never exposed. I reach the cluster over **Tailscale**, through a subnet router. The Home Assistant app on family phones goes through a **Cloudflare Tunnel**, which makes an outbound connection, so no inbound port is needed. DNS filtering through AdGuard is opt-in per device.
+Nothing for admin or home services is port-forwarded, and the Proxmox web UI is never exposed. I reach the cluster over **Tailscale**, through a subnet router. Home Assistant's remote web access goes through a **Cloudflare Tunnel**, which makes an outbound connection, so no inbound port is needed. DNS filtering through AdGuard is opt-in per device.
 
 ## Services
 
@@ -97,7 +100,7 @@ The full sanitized rulebook is in [docs/operating-rulebook.md](docs/operating-ru
 
 ### Lessons that became rules
 
-- **Quorum loss.** Two laptop nodes ran on smart plugs that limit charging. The plugs' cloud service went down while they were off, both laptops drained, and the cluster lost quorum overnight. Home Assistant went down with it. That's where the one-node-at-a-time rule and the quorum check came from.
+- **Quorum loss.** Two laptop nodes ran on smart plugs that limit charging. Both plugs went unavailable while they were off, both laptops drained, and the cluster lost quorum overnight. That's where the one-node-at-a-time rule and the quorum check came from.
 - **Stale `/etc/hosts` entries.** Old addresses left in hosts files ended up in the cluster's corosync config and broke node joins. Now every node's hosts file must list all five nodes on the current subnet, and corosync edits go through a temp file with a version bump.
 - **A full disk from Docker.** Pulling the Ollama and CUDA Whisper images filled a 16 GB root filesystem because the new containerd image store keeps two copies of each layer. Docker's data now lives on a separate mount that is excluded from backups.
 
@@ -148,7 +151,7 @@ Unlocking goes through a layered gate in the client:
 4. The question plus the yes are voiceprinted together. The voice must match one of the adults allowed to unlock. Other enrolled voices can't.
 5. If speaker ID is down or unsure, it fails closed and points to the Home Assistant app.
 
-Voice ID is a filter, not authentication. A recording or a good imitation could pass, which is why the spoken confirmation stays, and the phone app is the real way in.
+Voice ID only narrows who can ask. A recording or a good imitation could pass, so the spoken yes stays, and the Home Assistant app is the real way to unlock.
 
 Excerpts:
 
